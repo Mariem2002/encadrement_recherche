@@ -37,7 +37,9 @@ mat-nav-list {
   padding-top: 16px;
   flex: 1;
 }
-
+mat-nav-list a mat-icon, span{
+  color: ivory;
+}
 .nav-item {
   margin: 4px 12px;
   border-radius: 8px !important;
@@ -172,6 +174,7 @@ mat-toolbar {
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
+  color: black;
 }
 
 .user-info .role {
@@ -184,3 +187,8 @@ mat-toolbar {
 .main-content {
   min-height: calc(100vh - 64px);
 }
+
+.toBlack {
+  color: black;
+}
+ 

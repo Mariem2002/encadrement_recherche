@@ -65,10 +65,40 @@
         <td mat-cell *matCellDef="let element" style="font-weight: 600; color: var(--primary-dark);"> {{element.titre}} </td>
       </ng-container>
 
-      <!-- Author ID Column -->
-      <ng-container matColumnDef="auteurId">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header> Author ID </th>
-        <td mat-cell *matCellDef="let element"> #{{element.auteurId}} </td>
+      <!-- Type Column -->
+      <ng-container matColumnDef="type">  
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Type </th>
+        <td mat-cell *matCellDef="let element"> {{element.type}} </td>
+      </ng-container>
+
+      <!-- Link Column -->
+      <ng-container matColumnDef="lien">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Link </th>
+        <td mat-cell *matCellDef="let element" style="font-weight: 600; color: var(--primary-dark);">
+          {{ element.lien }}
+        </td>
+      </ng-container>
+
+      <!-- Date Column -->
+      <ng-container matColumnDef="dateApparition">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Publication Date </th>
+        <td mat-cell *matCellDef="let element"> {{ element.dateApparition | date:'mediumDate' }} </td>
+      </ng-container>
+
+      <!-- PDF Source Column -->
+      <ng-container matColumnDef="sourcePdf">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> PDF Source </th>
+        <td mat-cell *matCellDef="let element" style="font-weight: 600; color: var(--primary-dark);">
+          {{ element.sourcePdf }}
+        </td>
+      </ng-container>
+
+      <!-- Author Column -->
+      <ng-container matColumnDef="auteur">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header> Author </th>
+        <td mat-cell *matCellDef="let element">
+    {{ element.nomPrenomAuteur }}
+    </td>
       </ng-container>
 
       <!-- Actions Column -->

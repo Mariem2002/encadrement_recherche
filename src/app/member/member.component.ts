@@ -11,11 +11,12 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
-import { RouterLink } from "@angular/router";
 import { MemberService } from '../services/membre.service';
 import { Member } from '../models/Membre';
 import { MemberFormDialogComponent } from '../shared/dialogs/member-form-dialog.component';
 import { trigger, transition, style, animate, query, stagger } from '@angular/animations';
+import { RouterModule } from '@angular/router';
+import { map, Observable } from 'rxjs';
 
 @Component({
   selector: 'app-member',
@@ -33,7 +34,7 @@ import { trigger, transition, style, animate, query, stagger } from '@angular/an
     MatCardModule,
     MatDialogModule,
     MatSnackBarModule,
-    RouterLink
+    RouterModule
   ],
   templateUrl: './member.component.html',
   styleUrls: ['./member.component.css'],
@@ -49,7 +50,9 @@ import { trigger, transition, style, animate, query, stagger } from '@angular/an
   ]
 })
 export class MemberComponent implements OnInit, AfterViewInit {
-  displayedColumns: string[] = ["id", "cin", "nom", "prenom", "typeMbr", "email", "actions"];
+  displayedColumns: string[] = [
+    'id', 'cin', 'nom', 'prenom', 'grade', 'diplome', 'sujet', 'encadrant', 'type', 'cv', 'email', 'etablissement', 'actions'
+  ];
   dataSource = new MatTableDataSource<Member>([]);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -58,14 +61,18 @@ export class MemberComponent implements OnInit, AfterViewInit {
   // Stats
   totalMembers: number = 0;
   recentMember: string = '-';
+  encadrantMap: Map<number, string> = new Map<number, string>();
 
   constructor(
     private membreService: MemberService,
     private dialog: MatDialog,
     private snackBar: MatSnackBar
   ) {}
-
+  
   ngOnInit(): void {
+    this.membreService.getEnseignants().subscribe(teachers => {
+    teachers.forEach(t => this.encadrantMap.set(t.id, `${t.nom} ${t.prenom}`));
+  });
     this.fetchMembers();
   }
 
@@ -75,44 +82,65 @@ export class MemberComponent implements OnInit, AfterViewInit {
   }
 
   fetchMembers(): void {
-    this.membreService.getMembers().subscribe({
-      next: (data: Member[] | any) => {
-        const arr = Array.isArray(data) ? data : [];
-        this.dataSource.data = arr as Member[];
-        this.calculateStats(arr as Member[]);
-      },
-      error: (err: any) => {
-        this.dataSource.data = [];
-        console.error('Error fetching members:', err);
-        this.snackBar.open('Error fetching members. Please check if the service is running.', 'Close', { duration: 5000 });
+  this.membreService.getMembers().subscribe({
+    next: (data: Member[] | any) => {
+      const arr = Array.isArray(data) ? data : [];
+
+      this.dataSource.data = arr;
+
+      // 🔥 FORCE refresh
+      this.dataSource._updateChangeSubscription();
+
+      this.calculateStats(arr);
+    },
+    error: (err) => {
+      this.dataSource.data = [];
+      this.snackBar.open(
+        'Error fetching members.',
+        'Close',
+        { duration: 5000 }
+      );
+    }
+  });
+}
+
+    private openDialog(type: 'etudiant' | 'enseignant') {
+    const dialogRef = this.dialog.open(MemberFormDialogComponent, {
+      width: '800px',
+      data: {
+        title: type === 'etudiant' ? 'Add Student' : 'Add Supervisor',
+        member: null,
+        defaultType: type
       }
     });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        console.log(result);
+        if(result.typeMbr === 'etudiant'){
+          this.membreService.addEtudiant(result).subscribe(() => {
+          
+        }); 
+        }
+        else if(result.typeMbr === 'enseignant'){
+          this.membreService.addEnseignantChercheur(result).subscribe(() => {
+         
+        });  
+      } 
+    }
+     if(result?.saved || result?.deleted) {
+      this.fetchMembers();}
+    });
+   
   }
 
-  onCreate(): void {
-    const dialogRef = this.dialog.open(MemberFormDialogComponent, {
-      width: '400px',
-      data: { title: 'Create New Member' }
-    });
-
-    dialogRef.afterClosed().subscribe((result: any) => {
-      if (result?.saved || result?.deleted) {
-        this.fetchMembers();
-      }
-    });
+  
+  addStudent() {
+    this.openDialog('etudiant');
   }
 
-  onEdit(member: Member): void {
-    const dialogRef = this.dialog.open(MemberFormDialogComponent, {
-      width: '400px',
-      data: { title: 'Edit Member', member }
-    });
-
-    dialogRef.afterClosed().subscribe((result: any) => {
-      if (result?.saved || result?.deleted) {
-        this.fetchMembers();
-      }
-    });
+  addSupervisor() {
+    this.openDialog('enseignant');
   }
 
   calculateStats(data: Member[] | null | undefined): void {
@@ -135,6 +163,27 @@ export class MemberComponent implements OnInit, AfterViewInit {
     this.dataSource.filter = filterValue.trim().toLowerCase();
   }
 
+onEdit(member: Member): void {
+  const dialogRef = this.dialog.open(MemberFormDialogComponent, {
+    width: '800px',
+    data: { title: 'Edit Member', member }
+  });
+
+  dialogRef.afterClosed().subscribe(result => {
+    if (!result) return;
+
+    if (result.typeMbr === 'etudiant') {
+      this.membreService
+        .updateEtudiant(String(member.id), result)
+        .subscribe(() => this.fetchMembers());
+    } else if (result.typeMbr === 'enseignant') {
+      this.membreService
+        .updateEnseignant(String(member.id), result)
+        .subscribe(() => this.fetchMembers());
+    }
+  });
+}
+
   onDelete(id: number): void {
     if (confirm('Are you sure you want to delete this member?')) {
       this.membreService.deleteMember(id).subscribe(() => {
@@ -142,4 +191,6 @@ export class MemberComponent implements OnInit, AfterViewInit {
       });
     }
   }
+
+
 }

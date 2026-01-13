@@ -5,4 +5,6 @@ export interface Publication {
   lien: string;
   dateApparition: Date;
   sourcePdf: string;
+  idAuteur: number;
+  nomPrenomAuteur?: string;
 }

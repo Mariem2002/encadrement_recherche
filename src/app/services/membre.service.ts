@@ -32,8 +32,16 @@ export class MemberService { // exporter pour pouvoir l'utiliser ailleurs
     (`http://localhost:8084/membres/${id}`);
   }
 
+   getMemberByEmail(email: string): Observable<Member> {
+  return this.httpClient.get<Member>(
+    'http://localhost:8084/membres/search/email',
+    { params: { email } }
+  );
+}
+
+  
   // add a new student
-   addSEtudiant(member: Member): Observable<Member> {
+   addEtudiant(member: Member): Observable<Member> {
     return this.httpClient.post<Member>(`http://localhost:8084/membres/etudiant`, member);
   }
 
@@ -68,10 +76,48 @@ export class MemberService { // exporter pour pouvoir l'utiliser ailleurs
   }
 
   getOutilsByMemberId(id: number): Observable<Outil[]>{
-    return this.httpClient.get<Outil[]>(`http://localhost:8084/membres/${id}/publications`);
+    return this.httpClient.get<Outil[]>(`http://localhost:8084/membres/${id}/outils`);
   }
 
   getEvenementsByMemberId(id: number): Observable<Evenement[]>{
-    return this.httpClient.get<Evenement[]>(`http://localhost:8084/membres/${id}/publications`);
+    return this.httpClient.get<Evenement[]>(`http://localhost:8084/membres/${id}/evenements`);
   }
+
+  // get organisateur by evenement id
+  getOrganisateurByEvenementId(id: number): Observable<Member>{
+    return this.httpClient.get<Member>(`http://localhost:8084/membres/search/evenement/${id}`);
+  }
+
+  getCreateurByOutilId(id: number): Observable<Member>{ 
+    return this.httpClient.get<Member>(`http://localhost:8084/membres/search/outil/${id}`);
+  } 
+
+  getAuteurByPublicationId(id: number): Observable<Member>{
+    return this.httpClient.get<Member>(`http://localhost:8084/membres/search/publication/${id}`);
+  }
+
+  assignPublicationToMember(pubId: number, memberId: number): Observable<void>{
+    return this.httpClient.post<void>(`http://localhost:8084/membres/${memberId}/publications/${pubId}`, {});
+  }
+
+  assignOutilToMember(memberId: number, outilId: number): Observable<void>{
+    return this.httpClient.post<void>(`http://localhost:8084/membres/${memberId}/outils/${outilId}`, {});
+  }
+
+  assignEventToMember(memberId: number, eventId: number): Observable<void>{
+    return this.httpClient.post<void>(`http://localhost:8084/membres/${memberId}/evenements/${eventId}`, {});
+  }
+  
+  unassignOutilFromMember(memberId: number, outilId: number): Observable<void>{
+    return this.httpClient.delete<void>(`http://localhost:8084/membres/${memberId}/outils/${outilId}`);
+  }
+  unassignEventFromMember(memberId: number, eventId: number): Observable<void>{
+    return this.httpClient.delete<void>(`http://localhost:8084/membres/${memberId}/evenements/${eventId}`);
+  }
+  unassignPublicationFromMember(memberId: number, pubId: number): Observable<void>{
+    return this.httpClient.delete<void>(`http://localhost:8084/membres/${memberId}/publications/${pubId}`);
+  }
+
+
+
 }

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,9 @@ import { MatInputModule } from '@angular/material/input';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { PublicationService } from '../../services/publication.service';
+import { MemberService } from 'src/app/services/membre.service';
+import { MatSelectModule } from "@angular/material/select";
+import { Member } from 'src/app/models/Membre';
 
 @Component({
   selector: 'app-publication-form-dialog',
@@ -18,21 +21,49 @@ import { PublicationService } from '../../services/publication.service';
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
-    MatSnackBarModule
-  ],
+    MatSnackBarModule,
+    MatSelectModule
+],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="dialog-form">
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Type de la publication</mat-label>
+          <input matInput formControlName="type" placeholder="Type">
+        </mat-form-field>
+
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Titre de la publication</mat-label>
           <input matInput formControlName="titre" placeholder="Titre">
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="full-width">
-          <mat-label>ID de l'auteur</mat-label>
-          <input matInput type="number" formControlName="auteurId" placeholder="Auteur ID">
+          <mat-label>Lien de la publication</mat-label>
+          <input matInput formControlName="lien" placeholder="Lien">
         </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Date d'apparition</mat-label>
+          <input matInput formControlName="dateApparition" placeholder="Date d'apparition" type="date">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Source PDF</mat-label>
+          <input matInput formControlName="sourcePdf" placeholder="Source PDF">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Auteur</mat-label>
+        <mat-select formControlName="idAuteur">
+          <mat-option *ngFor="let member of members" [value]="member.id">
+            {{ member.prenom }} {{ member.nom }}
+          </mat-option>
+        </mat-select>
+      </mat-form-field>
+
+
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -53,21 +84,39 @@ import { PublicationService } from '../../services/publication.service';
     }
   `]
 })
-export class PublicationFormDialogComponent {
+export class PublicationFormDialogComponent implements OnInit {
   form: FormGroup;
   submitting: boolean = false;
+  members: Member[] = [];
 
-  constructor(
+constructor(
     private fb: FormBuilder,
     public dialogRef: MatDialogRef<PublicationFormDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private publicationService: PublicationService,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private memberService: MemberService
   ) {
     this.form = this.fb.group({
       titre: [data.publication?.titre || '', Validators.required],
-      auteurId: [data.publication?.auteurId || '', Validators.required]
+      type: [data.publication?.type || '', Validators.required],
+      lien: [data.publication?.lien || '', Validators.required],
+      dateApparition: [data.publication?.dateApparition || this.getToday(), Validators.required],
+      sourcePdf: [data.publication?.sourcePdf || '', Validators.required],
+      idAuteur: [data.publication?.idAuteur || '', Validators.required]
     });
+  }
+
+  ngOnInit(): void {
+      // Fetch all members (or only teachers) to populate the dropdown
+  this.memberService.getMembers().subscribe({
+    next: (list) => { this.members = list || []; },
+    error: () => { this.members = []; }
+  });}
+
+  getToday(): any {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
   }
 
   onCancel(): void {
@@ -103,10 +152,21 @@ export class PublicationFormDialogComponent {
       // Create
       this.publicationService.addPublication(payload).subscribe({
         next: (created) => {
+          console.log(payload);
+          this.memberService.assignPublicationToMember(created.id, payload.idAuteur).subscribe({
+            next: () => {
+              console.log('Publication assigned to member successfully');
+            },
+            error: (err) => {
+              console.error('Error assigning publication to member:', err);
+            }
+          });
+
           this.snackBar.open('Publication created', 'Close', { duration: 3000 });
           this.dialogRef.close({ saved: true, publication: created });
         },
         error: (err: any) => {
+          console.log(payload)
           console.error('Error creating publication:', err);
           this.snackBar.open('Error creating publication', 'Close', { duration: 5000 });
           this.submitting = false;

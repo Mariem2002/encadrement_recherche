@@ -53,7 +53,7 @@
       <div class="user-profile" [matMenuTriggerFor]="userMenu" *ngIf="user$ | async as user">
         <div class="avatar">{{ getUserInitials(user.displayName, user.email) }}</div>
         <div class="user-info">
-          <span class="name">{{ user.displayName || 'User' }}</span>
+          <span class="name">{{ getUserFullName() || 'User' }}</span>
           <span class="role">{{ user.email }}</span>
         </div>
         <mat-icon>expand_more</mat-icon>
@@ -62,16 +62,16 @@
       <mat-menu #userMenu="matMenu" xPosition="before">
         <button mat-menu-item routerLink="/profile">
           <mat-icon>person</mat-icon>
-          <span>My Profile</span>
+          <span class="toBlack">My Profile</span>
         </button>
         <button mat-menu-item routerLink="/settings">
           <mat-icon>settings</mat-icon>
-          <span>Settings</span>
+          <span class="toBlack">Settings</span>
         </button>
         <mat-divider></mat-divider>
         <button mat-menu-item color="warn" (click)="logout()">
           <mat-icon>logout</mat-icon>
-          <span>Logout</span>
+          <span class="toBlack">Logout</span>
         </button>
       </mat-menu>
     </mat-toolbar>

@@ -17,6 +17,7 @@ import { OutilService } from '../services/tool.service';
 import { Outil } from '../models/Outil';
 import { ToolFormDialogComponent } from '../shared/dialogs/tool-form-dialog.component';
 import { trigger, transition, style, animate, query, stagger } from '@angular/animations';
+import { MemberService } from '../services/membre.service';
 
 @Component({
   selector: 'app-tools',
@@ -50,7 +51,7 @@ import { trigger, transition, style, animate, query, stagger } from '@angular/an
   ]
 })
 export class ToolsComponent implements OnInit, AfterViewInit {
-  displayedColumns: string[] = ['select', 'id', 'source', 'categorie', 'actions'];
+  displayedColumns: string[] = ['select', 'titre', 'id', 'dateCreation', 'source', 'createur', 'actions'];
   dataSource = new MatTableDataSource<Outil>([]);
   selection = new SelectionModel<Outil>(true, []);
 
@@ -60,13 +61,11 @@ export class ToolsComponent implements OnInit, AfterViewInit {
   categories: string[] = [];
   selectedCategory: string = '';
   searchQuery: string = '';
-
   // Stats
   totalTools: number = 0;
-  mostUsedCategory: string = '-';
   recentlyAdded: string = '-';
 
-  constructor(private toolService: OutilService, private dialog: MatDialog) {}
+  constructor(private toolService: OutilService, private dialog: MatDialog, private memberService: MemberService) {}
 
   ngOnInit(): void {
     this.fetchTools();
@@ -77,14 +76,19 @@ export class ToolsComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
   }
 
-  fetchTools(): void {
-    this.toolService.getOutils().subscribe((data: any[]) => {
-      this.dataSource.data = data;
-      this.calculateStats(data);
-      this.categories = [...new Set(data.map(item => (item as any).categorie))] as string[];
-    });
-  }
+    fetchTools(): void {
+     this.toolService.getOutils().subscribe((outils: Outil[]) => {
+       // fetch member names asynchronously
+       outils.forEach(outil => {
+         this.memberService.getMemberById(outil.idCreateur).subscribe(member => {
+           outil.nomPrenomCreateur = member.nom + ' ' + member.prenom;
+         });
+       });
 
+       this.dataSource.data = outils; // table gets the list immediately
+       this.calculateStats(outils);
+     });
+   }
   onCreate(): void {
     const dialogRef = this.dialog.open(ToolFormDialogComponent, {
       width: '400px',
@@ -119,8 +123,7 @@ export class ToolsComponent implements OnInit, AfterViewInit {
         acc[cat] = (acc[cat] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
-      this.mostUsedCategory = Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b);
-      this.recentlyAdded = (data[data.length - 1] as any).source || (data[data.length - 1] as any).nom;
+      this.recentlyAdded = (data[data.length - 1] as any).titre || (data[data.length - 1] as any).nom;
     }
   }
 

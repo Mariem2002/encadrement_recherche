@@ -14,6 +14,7 @@ import { PublicationService } from '../services/publication.service';
 import { Publication } from '../models/Publication';
 import { PublicationFormDialogComponent } from '../shared/dialogs/publication-form-dialog.component';
 import { trigger, transition, style, animate, query, stagger } from '@angular/animations';
+import { MemberService } from '../services/membre.service';
 
 @Component({
   selector: 'app-publications',
@@ -45,7 +46,7 @@ import { trigger, transition, style, animate, query, stagger } from '@angular/an
   ]
 })
 export class PublicationsComponent implements OnInit, AfterViewInit {
-  displayedColumns: string[] = ['id', 'titre', 'auteurId', 'actions'];
+  displayedColumns: string[] = ['id', 'type', 'titre', 'lien', 'dateApparition', 'sourcePdf', 'auteur', 'actions'];
   dataSource = new MatTableDataSource<Publication>([]);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -56,7 +57,7 @@ export class PublicationsComponent implements OnInit, AfterViewInit {
   uniqueAuthors: number = 0;
   latestTitle: string = '-';
 
-  constructor(private publicationService: PublicationService, private dialog: MatDialog) {}
+  constructor(private publicationService: PublicationService, private dialog: MatDialog, private membreService: MemberService) {}
 
   ngOnInit(): void {
     this.fetchPublications();
@@ -67,12 +68,21 @@ export class PublicationsComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
   }
 
-  fetchPublications(): void {
-    this.publicationService.getPublications().subscribe(data => {
-      this.dataSource.data = data;
-      this.calculateStats(data);
+ fetchPublications(): void {
+  this.publicationService.getPublications().subscribe((publications: Publication[]) => {
+    // fetch member names asynchronously
+    publications.forEach(pub => {
+      this.membreService.getMemberById(pub.idAuteur).subscribe(member => {
+        pub.nomPrenomAuteur = member.nom + ' ' + member.prenom;
+      });
     });
-  }
+
+    this.dataSource.data = publications; // table gets the list immediately
+    this.calculateStats(publications);
+  });
+}
+
+
 
   onCreate(): void {
     const dialogRef = this.dialog.open(PublicationFormDialogComponent, {
@@ -103,7 +113,7 @@ export class PublicationsComponent implements OnInit, AfterViewInit {
   calculateStats(data: Publication[]): void {
     this.totalPublications = data.length;
     if (data.length > 0) {
-      this.uniqueAuthors = new Set(data.map(p => (p as any).auteurId)).size;
+      this.uniqueAuthors = new Set(data.map(p => (p as any).idAuteur)).size;
       this.latestTitle = data[data.length - 1].titre;
     }
   }

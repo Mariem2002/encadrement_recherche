@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs/internal/Observable';
 import { Publication } from '../models/Publication';
+import { forkJoin } from 'rxjs';
 
 @Injectable({ // decorator to define a service (instance creation), this service accepts being injected in other components or services.
   providedIn: 'root' // makes the service available application-wide
@@ -36,9 +37,25 @@ export class PublicationService { // exporter pour pouvoir l'utiliser ailleurs
 
   }
 
-  // delete a Publication
-  deletePublication(id: number){
-    // implementation here
-    return this.httpClient.delete<void>(`http://localhost:8081/publications/${id}`);
-  } 
+  // Delete a publication and unassign it from the author
+  deletePublication(id: number): Observable<void[]> {
+    // First, get the publication to find its author
+    return new Observable(observer => {
+      this.getPublicationById(id).subscribe(pub => {
+        const idAuteur = pub.idAuteur; // or whatever property holds the author ID
+
+        // Perform both deletions
+        forkJoin([
+          this.httpClient.delete<void>(`http://localhost:8084/membres/${idAuteur}/publications/${id}`), // unassign from member
+          this.httpClient.delete<void>(`http://localhost:8081/publications/${id}`) // delete publication itself
+        ]).subscribe({
+          next: (res) => {
+            observer.next(res);
+            observer.complete();
+          },
+          error: (err) => observer.error(err)
+        });
+      });
+    });
+  }
 }

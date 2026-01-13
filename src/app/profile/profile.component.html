@@ -16,20 +16,20 @@
       <mat-card class="content-card profile-card">
         <div class="profile-header">
           <div class="profile-avatar">
-            {{ getUserInitials(user.displayName, user.email) }}
+            {{ getUserInitials() }}
           </div>
-          <h2>{{ user.displayName || 'User' }}</h2>
+          <h2>{{ getUserFullName() }}</h2>
           <p>{{ user.email }}</p>
           <span class="badge badge-blue">Researcher</span>
         </div>
         <mat-divider></mat-divider>
         <div class="profile-stats">
           <div class="mini-stat">
-            <span class="value">12</span>
+            <span class="value">{{ totalPubs }}</span>
             <span class="label">Publications</span>
           </div>
           <div class="mini-stat">
-            <span class="value">5</span>
+            <span class="value">{{ totalEvents }}</span>
             <span class="label">Events</span>
           </div>
         </div>
@@ -45,10 +45,10 @@
           </div>
         </div>
         <div class="info-item">
-          <mat-icon>phone</mat-icon>
+          <mat-icon>badge</mat-icon>
           <div class="info-content">
-            <span class="label">Phone</span>
-            <span class="value">+216 12 345 678</span>
+            <span class="label">CIN</span>
+            <span class="value">{{ memberData?.cin || '-' }}</span>
           </div>
         </div>
       </mat-card>
@@ -61,31 +61,20 @@
           <h3>Recent Activity</h3>
         </div>
         <div class="activity-list">
-          <div class="activity-item">
-            <div class="activity-icon icon-blue">
-              <mat-icon>auto_stories</mat-icon>
+          <div class="activity-item" *ngFor="let act of recentActivity">
+            <div class="activity-icon" [ngClass]="{
+              'icon-blue': act.type === 'publication',
+              'icon-green': act.type === 'event',
+              'icon-purple': act.type === 'join'
+            }">
+              <mat-icon>
+                {{ act.type === 'publication' ? 'auto_stories' : 
+                   act.type === 'event' ? 'event_available' : 'person_add' }}
+              </mat-icon>
             </div>
             <div class="activity-details">
-              <p class="activity-text">Published a new paper: <strong>"Advanced Microservices Architecture"</strong></p>
-              <span class="activity-time">2 hours ago</span>
-            </div>
-          </div>
-          <div class="activity-item">
-            <div class="activity-icon icon-green">
-              <mat-icon>event_available</mat-icon>
-            </div>
-            <div class="activity-details">
-              <p class="activity-text">Registered for the <strong>"Tech Symposium 2026"</strong></p>
-              <span class="activity-time">Yesterday</span>
-            </div>
-          </div>
-          <div class="activity-item">
-            <div class="activity-icon icon-purple">
-              <mat-icon>person_add</mat-icon>
-            </div>
-            <div class="activity-details">
-              <p class="activity-text">Joined the <strong>ScholarSync</strong> research team</p>
-              <span class="activity-time">3 days ago</span>
+              <p class="activity-text">{{ act.text }}</p>
+              <span class="activity-time">{{ act.time }}</span>
             </div>
           </div>
         </div>
@@ -93,12 +82,11 @@
 
       <mat-card class="content-card" style="margin-top: 1.5rem;">
         <div class="card-header">
-          <h3>Professional Bio</h3>
+          <h3>Personal Bio</h3>
         </div>
         <div class="card-content">
           <p>
-            Passionate researcher specializing in microservices and modern web architectures.
-            Currently working on improving distributed system performance and scalability.
+            {{ getDynamicBio()}}
           </p>
         </div>
       </mat-card>

@@ -14,6 +14,9 @@ import { EvenementService } from '../services/event.service';
 import { Evenement } from '../models/Evenement';
 import { EventFormDialogComponent } from '../shared/dialogs/event-form-dialog.component';
 import { trigger, transition, style, animate, query, stagger } from '@angular/animations';
+import { MemberService } from '../services/membre.service';
+import { map, Observable } from 'rxjs';
+import { Member } from '../models/Membre';
 
 @Component({
   selector: 'app-events',
@@ -45,7 +48,9 @@ import { trigger, transition, style, animate, query, stagger } from '@angular/an
   ]
 })
 export class EventsComponent implements OnInit, AfterViewInit {
-  displayedColumns: string[] = ['id', 'titre', 'dateEvenement', 'actions'];
+
+
+  displayedColumns: string[] = ['id', 'titre', 'dateEvenement', 'organisateur', 'actions'];
   dataSource = new MatTableDataSource<Evenement>([]);
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
@@ -56,8 +61,9 @@ export class EventsComponent implements OnInit, AfterViewInit {
   upcomingEvents: number = 0;
   latestEvent: string = '-';
 
-  constructor(private eventService: EvenementService, private dialog: MatDialog) {}
+  constructor(private eventService: EvenementService, private dialog: MatDialog, private membreService: MemberService) {}
 
+ 
   ngOnInit(): void {
     this.fetchEvents();
   }
@@ -67,12 +73,20 @@ export class EventsComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
   }
 
-  fetchEvents(): void {
-    this.eventService.getEvenements().subscribe((data: Evenement[]) => {
-      this.dataSource.data = data;
-      this.calculateStats(data);
+fetchEvents(): void {
+  this.eventService.getEvenements().subscribe((events: Evenement[]) => {
+    // fetch member names
+    events.forEach(e => {
+      this.membreService.getMemberById(e.idOrganisateur).subscribe(member => {
+        e.nomPrenomOrganisateur = member.nom + ' ' + member.prenom;
+      });
     });
-  }
+    this.dataSource.data = events;
+    this.calculateStats(events);
+  });
+}
+
+
 
   onCreate(): void {
     const dialogRef = this.dialog.open(EventFormDialogComponent, {
@@ -81,24 +95,27 @@ export class EventsComponent implements OnInit, AfterViewInit {
     });
 
     dialogRef.afterClosed().subscribe(result => {
-      if (result?.saved || result?.deleted) {
-        this.fetchEvents();
+      if (result) {
+       
+          this.fetchEvents();
+      
       }
     });
   }
 
   onEdit(event: Evenement): void {
-    const dialogRef = this.dialog.open(EventFormDialogComponent, {
-      width: '400px',
-      data: { title: 'Edit Event', event }
-    });
+  console.log('EDIT CLICKED, EVENT = ', event);
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result?.saved || result?.deleted) {
-        this.fetchEvents();
-      }
-    });
-  }
+  const dialogRef = this.dialog.open(EventFormDialogComponent, {
+    width: '400px',
+    data: { title: 'Edit Event', event }
+  });
+
+  dialogRef.afterClosed().subscribe(() => {
+    this.fetchEvents();
+  });
+}
+
 
   calculateStats(data: Evenement[]): void {
     this.totalEvents = data.length;

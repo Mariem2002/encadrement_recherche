@@ -11,6 +11,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet, Router, NavigationEnd } fro
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { ViewChild } from '@angular/core';
+import { MemberService } from '../services/membre.service';
 
 @Component({
   selector: 'app-layout',
@@ -36,13 +37,22 @@ export class LayoutComponent {
   isSidebarExpanded = true;
   currentRoute = '';
   user$ = this.authService.user$;
+  memberData: any = null;
 
-  constructor(private router: Router, private authService: AuthService) {
+  constructor(private router: Router, private authService: AuthService, private memberService: MemberService) {
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe((event: any) => {
       this.currentRoute = this.capitalize(event.urlAfterRedirects.split('/')[1] || 'Dashboard');
     });
+  }
+  ngOnInit() {
+      this.user$.subscribe(user => {
+    if (!user || !user.email) return;
+
+    this.memberService.getMemberByEmail(user.email).subscribe(member => {
+      this.memberData = member;});});
+
   }
 
   toggleSidebar() {
@@ -55,7 +65,14 @@ export class LayoutComponent {
   logout() {
     this.authService.logout();
   }
-
+  
+  getUserFullName(): string | null {
+    if (this.memberData) {
+      return `${this.memberData.prenom} ${this.memberData.nom}`;
+    } else {
+      return null;
+    }
+  }
   getUserInitials(displayName: string | null | undefined, email: string | null | undefined): string {
     if (displayName) {
       return displayName.split(' ').map(n => n[0]).join('').toUpperCase();
